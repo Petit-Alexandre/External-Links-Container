@@ -32,7 +32,7 @@ This extension gives those links a container of their own, and wipes it when you
 - **Firefox / Zen:** [Get it on addons.mozilla.org](https://addons.mozilla.org/firefox/addon/external-links-container-zen/)
 - **From source:** `about:debugging` → *This Firefox* → *Load Temporary Add-on…* → pick `manifest.json`.
 
-Requires Firefox 140+ or a Zen version based on it.
+Requires Firefox 142+ or a Zen version based on it.
 
 ## How it works
 
