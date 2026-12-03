@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "External Links Container",
+  "version": "2.0.0",
+  "description": "Opens links from other apps in a dedicated container that is wiped when its last tab closes. Built for Zen's Little Zen windows.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": [
+    "tabs",
+    "cookies",
+    "contextualIdentities",
+    "browsingData",
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "options_ui": {
+    "page": "options.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{134a8a42-ec0a-47ab-a731-e547719d0c8f}",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "action": {
+    "default_icon": "icon.svg",
+    "default_title": "External Links Container",
+    "default_popup": "popup.html"
+  }
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <section>
+    <h2>Container</h2>
+
+    <div class="row">
+      <label for="containerName">
+        <span class="title">Name</span>
+        <span class="hint">External links open in this container. It's created if it doesn't exist.</span>
+      </label>
+      <input id="containerName" maxlength="50" autocomplete="off" spellcheck="false">
+    </div>
+
+    <fieldset class="row">
+      <legend><span class="title">Color</span></legend>
+      <div class="swatches" id="swatches">
+        <label><input type="radio" name="color" value="blue"><span title="Blue"></span></label>
+        <label><input type="radio" name="color" value="turquoise"><span title="Turquoise"></span></label>
+        <label><input type="radio" name="color" value="green"><span title="Green"></span></label>
+        <label><input type="radio" name="color" value="yellow"><span title="Yellow"></span></label>
+        <label><input type="radio" name="color" value="orange"><span title="Orange"></span></label>
+        <label><input type="radio" name="color" value="red"><span title="Red"></span></label>
+        <label><input type="radio" name="color" value="pink"><span title="Pink"></span></label>
+        <label><input type="radio" name="color" value="purple"><span title="Purple"></span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section>
+    <h2>Privacy</h2>
+    <label class="row toggle">
+      <span>
+        <span class="title">Clear data when the last tab closes</span>
+        <span class="hint">Wipes cookies, local storage, IndexedDB and service workers of this container only.</span>
+      </span>
+      <input type="checkbox" id="cleanOnClose" role="switch">
+    </label>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <script src="options.js"></script>
+</body>
+</html>

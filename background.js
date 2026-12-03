@@ -1,0 +1,159 @@
+const DEFAULTS = { containerName: "External Links", containerColor: "orange", cleanOnClose: true };
+const CONTAINER_ICON = "fingerprint";
+
+// A new window is only watched for a few seconds: external links load right away,
+// while a window opened by hand stays on the new tab page.
+const WATCH_MS = 3000;
+// Groups burst closes (a whole window closing) into a single cleanup.
+const CLEAN_DELAY_MS = 2000;
+const DATA_TYPES = ["cookies", "localStorage", "indexedDB", "serviceWorkers"];
+
+// Decides whether a tab should be reopened in the target container.
+function shouldReroute(tab, tabCountInWindow, targetStoreId) {
+  return (
+    tabCountInWindow === 1 &&
+    tab.openerTabId === undefined && // not opened from another tab
+    !tab.incognito &&
+    /^https?:\/\//.test(tab.url || "") &&
+    tab.cookieStoreId !== targetStoreId
+  );
+}
+
+// True while a window is young enough to be an external-link window.
+function isFresh(createdAt, now) {
+  return createdAt !== undefined && now - createdAt < WATCH_MS;
+}
+
+if (typeof browser !== "undefined") {
+  const log = (...a) => console.error("[External Links Container]", ...a);
+  const settings = () => browser.storage.local.get(DEFAULTS);
+  // MV3 background can be suspended: window timestamps live in session storage, not in memory.
+  const windowKey = (id) => `win:${id}`;
+
+  async function findContainer() {
+    const { containerName } = await settings();
+    const [found] = await browser.contextualIdentities.query({ name: containerName });
+    return found;
+  }
+
+  async function containerId() {
+    const existing = await findContainer();
+    if (existing) return existing.cookieStoreId;
+    const { containerName, containerColor } = await settings();
+    const created = await browser.contextualIdentities.create({
+      name: containerName, color: containerColor, icon: CONTAINER_ICON,
+    });
+    return created.cookieStoreId;
+  }
+
+  // --- Rerouting ---
+  const handled = new Set(); // tabIds being processed, prevents double handling
+
+  browser.windows.onCreated.addListener((win) => {
+    if (!win.incognito) browser.storage.session.set({ [windowKey(win.id)]: Date.now() });
+  });
+
+  browser.windows.onRemoved.addListener((id) => browser.storage.session.remove(windowKey(id)));
+
+  browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+    if (!change.url || handled.has(tabId)) return;
+    const key = windowKey(tab.windowId);
+    const { [key]: createdAt } = await browser.storage.session.get(key);
+    if (!isFresh(createdAt, Date.now())) return;
+    try {
+      const target = await containerId();
+      const tabs = await browser.tabs.query({ windowId: tab.windowId });
+      if (!shouldReroute(tab, tabs.length, target)) return;
+
+      handled.add(tabId);
+      await browser.storage.session.remove(key); // only one reopen per window
+
+      await browser.tabs.create({
+        windowId: tab.windowId, url: tab.url, cookieStoreId: target, active: true,
+      });
+      await browser.tabs.remove(tabId); // only after the new tab exists: no link is ever lost
+    } catch (e) {
+      log(e); // on failure the original tab stays open
+    } finally {
+      handled.delete(tabId);
+    }
+  });
+
+  // --- Badge: number of open tabs in the container ---
+  async function updateBadge(closingTabId) {
+    try {
+      const container = await findContainer();
+      const tabs = container ? await browser.tabs.query({ cookieStoreId: container.cookieStoreId }) : [];
+      const count = tabs.filter((t) => t.id !== closingTabId).length;
+      await browser.action.setBadgeText({ text: count ? String(count) : "" });
+    } catch (e) {
+      log(e);
+    }
+  }
+  browser.action.setBadgeBackgroundColor({ color: "#0A0A0A" });
+  browser.action.setBadgeTextColor({ color: "#D6D6D3" });
+  browser.tabs.onCreated.addListener(() => updateBadge());
+
+  // --- Cleanup: when the container's last tab closes, at startup, or on demand. ---
+  async function clearData(storeId) {
+    if (storeId === "firefox-default") return; // safety: never touch the default container
+    // browsingData scoped by cookieStoreId: the cookies API would need access to all sites.
+    const results = await Promise.allSettled(
+      DATA_TYPES.map((type) => browser.browsingData.remove({ cookieStoreId: storeId }, { [type]: true })),
+    );
+    results.filter((r) => r.status === "rejected").forEach((r) => log("partial cleanup", r.reason));
+  }
+
+  async function cleanIfUnused() {
+    const { cleanOnClose } = await settings();
+    if (!cleanOnClose) return;
+    const container = await findContainer();
+    if (!container) return;
+    if ((await browser.tabs.query({ cookieStoreId: container.cookieStoreId })).length) return; // still in use
+    await clearData(container.cookieStoreId);
+  }
+
+  // Closes every tab of the container, then wipes it. Returns how many tabs were closed.
+  async function clearNow() {
+    const container = await findContainer();
+    if (!container) return 0;
+    const tabs = await browser.tabs.query({ cookieStoreId: container.cookieStoreId });
+    await browser.tabs.remove(tabs.map((t) => t.id));
+    await clearData(container.cookieStoreId);
+    updateBadge();
+    return tabs.length;
+  }
+
+  let cleanTimer;
+  function scheduleClean() {
+    clearTimeout(cleanTimer);
+    cleanTimer = setTimeout(() => cleanIfUnused().catch(log), CLEAN_DELAY_MS);
+  }
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    updateBadge(tabId);
+    scheduleClean();
+  });
+  browser.runtime.onStartup.addListener(() => {
+    updateBadge();
+    scheduleClean();
+  });
+  browser.runtime.onInstalled.addListener(() => updateBadge());
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.containerName) updateBadge(); // renamed: count the new container
+  });
+
+  // Popup API
+  browser.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "status") {
+      return findContainer().then(async (c) => ({
+        name: (await settings()).containerName,
+        count: c ? (await browser.tabs.query({ cookieStoreId: c.cookieStoreId })).length : 0,
+      }));
+    }
+    if (msg?.type === "clearNow") return clearNow();
+    return undefined;
+  });
+}
+
+if (typeof module !== "undefined") module.exports = { shouldReroute, isFresh };
