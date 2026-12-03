@@ -77,7 +77,7 @@ if (typeof browser !== "undefined") {
     } finally {
       handled.delete(tabId);
     }
-  });
+  }, { properties: ["url"] }); // only wake up on URL changes, not on title/favicon/loading updates
 
   // --- Badge: number of open tabs in the container ---
   async function updateBadge(closingTabId) {
