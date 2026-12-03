@@ -9,6 +9,10 @@
   Built for <a href="https://zen-browser.app">Zen Browser</a>'s Little Zen windows. Works in Firefox too.
 </p>
 
+<p align="center">
+  <img src="screenshots/1-isolated.png" width="720" alt="A link from another app opened in the External Links container">
+</p>
+
 ---
 
 When you click a link in Mail, Slack or Notes, Zen opens it in whatever container your current workspace uses. Your work session, personal accounts and random links end up sharing cookies.
@@ -35,6 +39,13 @@ Requires Firefox 140+ or a Zen version based on it.
 A link counts as external when a new window opens with a single tab that wasn't opened by another tab, and loads a web page within 3 seconds. That's exactly what Little Zen does. The tab is then reopened in the dedicated container, which is created if needed. The original tab is closed only once the new one exists, so no link is ever lost.
 
 Cleanup runs when the container's last tab closes, at browser startup, and on demand from the toolbar popup. It uses `browsingData.remove` scoped to the container's `cookieStoreId`, and the default container is explicitly excluded.
+
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/2-toolbar.png" width="420" alt="Toolbar popup with badge and Close tabs & clear data button">
+  <img src="screenshots/3-settings.png" width="420" alt="Settings page">
+</p>
 
 ## Settings
 
