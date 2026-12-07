@@ -1,5 +1,5 @@
 const assert = require("node:assert");
-const { shouldReroute, isFresh } = require("./background.js");
+const { shouldReroute, isFresh, shouldWatchWindow } = require("./background.js");
 
 const T = "firefox-container-9";
 const base = { url: "https://example.com", cookieStoreId: "firefox-default", incognito: false };
@@ -13,4 +13,7 @@ assert.ok(!shouldReroute({ ...base, url: "about:newtab" }, 1, T), "internal page
 assert.ok(isFresh(1000, 3999), "young window -> watched");
 assert.ok(!isFresh(1000, 4000), "old window -> ignored");
 assert.ok(!isFresh(undefined, 1), "unknown window -> ignored");
+assert.ok(shouldWatchWindow({ type: "normal", incognito: false }), "normal window -> watched");
+assert.ok(!shouldWatchWindow({ type: "popup", incognito: false }), "sign-in popup -> ignored");
+assert.ok(!shouldWatchWindow({ type: "normal", incognito: true }), "private window -> ignored");
 console.log("ok");

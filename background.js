@@ -19,6 +19,12 @@ function shouldReroute(tab, tabCountInWindow, targetStoreId) {
   );
 }
 
+// Login popups (Google, Apple, Microsoft sign-in…) are "popup" windows opened by a page:
+// moving them to another container breaks the link with the page and the sign-in fails.
+function shouldWatchWindow(win) {
+  return win.type === "normal" && !win.incognito;
+}
+
 // True while a window is young enough to be an external-link window.
 function isFresh(createdAt, now) {
   return createdAt !== undefined && now - createdAt < WATCH_MS;
@@ -50,7 +56,7 @@ if (typeof browser !== "undefined") {
   const handled = new Set(); // tabIds being processed, prevents double handling
 
   browser.windows.onCreated.addListener((win) => {
-    if (!win.incognito) browser.storage.session.set({ [windowKey(win.id)]: Date.now() });
+    if (shouldWatchWindow(win)) browser.storage.session.set({ [windowKey(win.id)]: Date.now() });
   });
 
   browser.windows.onRemoved.addListener((id) => browser.storage.session.remove(windowKey(id)));
@@ -156,4 +162,4 @@ if (typeof browser !== "undefined") {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { shouldReroute, isFresh };
+if (typeof module !== "undefined") module.exports = { shouldReroute, isFresh, shouldWatchWindow };
