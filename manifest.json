@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "External Links Container",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Opens links from other apps in a dedicated container that is wiped when its last tab closes. Built for Zen's Little Zen windows.",
   "icons": {
     "48": "icon.svg",

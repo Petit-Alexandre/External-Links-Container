@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+- Fix: "Sign in with Google" (and other sign-in popups) no longer get closed. Popup windows opened by a page are left alone.
+- Requires Firefox 142+.
+
 ## 2.0.2
 - New icon: bolder, easier to spot in the toolbar and on addons.mozilla.org.
 
