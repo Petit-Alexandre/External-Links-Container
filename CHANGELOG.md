@@ -4,6 +4,8 @@
 - Security: external links are now caught before the first request is sent. Before, the page started loading in your current container (with its cookies) before being moved.
 - New permission: access to all sites, needed to hold the request.
 - Sign-in popups are still left alone.
+- If that access isn't granted, the toolbar badge shows "!" and the popup offers a button to allow it.
+- Fix: the cleanup no longer tries to clear service workers, which Firefox can't do per container. The README no longer claims it does.
 
 ## 2.0.4
 - Fix: "Sign in with Google" (and other sign-in popups) no longer get closed. Popup windows opened by a page are left alone.

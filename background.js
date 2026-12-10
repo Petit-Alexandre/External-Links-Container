@@ -6,7 +6,10 @@ const CONTAINER_ICON = "fingerprint";
 const WATCH_MS = 3000;
 // Groups burst closes (a whole window closing) into a single cleanup.
 const CLEAN_DELAY_MS = 2000;
-const DATA_TYPES = ["cookies", "localStorage", "indexedDB", "serviceWorkers"];
+// serviceWorkers is left out: Firefox cannot clear it for a single container.
+const DATA_TYPES = ["cookies", "localStorage", "indexedDB"];
+// Without this access the links are not caught at all, so the user is warned (badge "!" and popup).
+const SITE_ACCESS = { origins: ["http://*/*", "https://*/*"] };
 
 // Decides whether a tab should be reopened in the target container.
 function shouldReroute(tab, tabCountInWindow, targetStoreId) {
@@ -55,9 +58,26 @@ if (typeof browser !== "undefined") {
   // --- Rerouting ---
   const handled = new Set(); // tabIds being processed, prevents double handling
 
-  browser.windows.onCreated.addListener((win) => {
-    if (shouldWatchWindow(win)) browser.storage.session.set({ [windowKey(win.id)]: Date.now() });
-  });
+  // A window's key holds its creation time, or 0 when it must never be rerouted
+  // (popup, private, already handled, or open before the extension started).
+  async function windowCreatedAt(win) {
+    const key = windowKey(win.id);
+    const { [key]: stored } = await browser.storage.session.get(key);
+    if (stored !== undefined) return stored;
+    // The link's request can arrive before windows.onCreated: an unknown window is a new one.
+    const createdAt = shouldWatchWindow(win) ? Date.now() : 0;
+    await browser.storage.session.set({ [key]: createdAt });
+    return createdAt;
+  }
+
+  // Windows already open when the extension starts are never rerouted.
+  const ready = browser.windows.getAll().then(async (wins) => {
+    const known = await browser.storage.session.get(null);
+    const old = Object.fromEntries(wins.map((w) => [windowKey(w.id), 0]));
+    await browser.storage.session.set({ ...old, ...known });
+  }).catch(log);
+
+  browser.windows.onCreated.addListener((win) => ready.then(() => windowCreatedAt(win)).catch(log));
 
   browser.windows.onRemoved.addListener((id) => browser.storage.session.remove(windowKey(id)));
 
@@ -66,10 +86,11 @@ if (typeof browser !== "undefined") {
     const { tabId, url } = details;
     if (tabId < 0 || handled.has(tabId)) return {};
     try {
+      await ready;
       const tab = await browser.tabs.get(tabId);
-      // Only normal windows are tracked (shouldWatchWindow): sign-in popups never get here.
       const key = windowKey(tab.windowId);
-      const { [key]: createdAt } = await browser.storage.session.get(key);
+      // Sign-in popups and private windows get 0 here (shouldWatchWindow), so they are never moved.
+      const createdAt = await windowCreatedAt(await browser.windows.get(tab.windowId));
       if (!isFresh(createdAt, Date.now())) return {};
       const target = await containerId();
       const tabs = await browser.tabs.query({ windowId: tab.windowId });
@@ -77,7 +98,7 @@ if (typeof browser !== "undefined") {
       if (!shouldReroute({ ...tab, url }, tabs.length, target)) return {};
 
       handled.add(tabId);
-      await browser.storage.session.remove(key); // only one reopen per window
+      await browser.storage.session.set({ [key]: 0 }); // only one reopen per window
       await browser.tabs.create({ windowId: tab.windowId, url, cookieStoreId: target, active: true });
       await browser.tabs.remove(tabId); // only after the new tab exists: no link is ever lost
       return { cancel: true };
@@ -96,7 +117,8 @@ if (typeof browser !== "undefined") {
       const container = await findContainer();
       const tabs = container ? await browser.tabs.query({ cookieStoreId: container.cookieStoreId }) : [];
       const count = tabs.filter((t) => t.id !== closingTabId).length;
-      await browser.action.setBadgeText({ text: count ? String(count) : "" });
+      const allowed = await browser.permissions.contains(SITE_ACCESS);
+      await browser.action.setBadgeText({ text: !allowed ? "!" : count ? String(count) : "" });
     } catch (e) {
       log(e);
     }
@@ -150,6 +172,8 @@ if (typeof browser !== "undefined") {
     scheduleClean();
   });
   browser.runtime.onInstalled.addListener(() => updateBadge());
+  browser.permissions.onAdded.addListener(() => updateBadge());
+  browser.permissions.onRemoved.addListener(() => updateBadge());
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.containerName) updateBadge(); // renamed: count the new container
   });

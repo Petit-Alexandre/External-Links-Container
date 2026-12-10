@@ -22,7 +22,7 @@ This extension gives those links a container of their own, and wipes it when you
 ## Features
 
 - **Isolated.** Links coming from other apps open in a dedicated container (*External Links* by default). They can't see the sessions you're logged into elsewhere.
-- **Self-cleaning.** When the container's last tab closes, its cookies, local storage, IndexedDB and service workers are cleared. No other container is touched.
+- **Self-cleaning.** When the container's last tab closes, its cookies, local storage and IndexedDB are cleared. No other container is touched.
 - **At a glance.** The toolbar badge shows how many tabs are open in the container. One click closes them all and clears the data.
 - **Configurable.** Container name, color, and automatic cleanup on or off.
 - **Private.** No data collection, no network requests, no remote code.
@@ -62,6 +62,8 @@ Cleanup runs when the container's last tab closes, at browser startup, and on de
 - A window you open yourself and load a site in within 3 seconds is treated as external.
 - The HTTP cache and history are shared by all containers in Firefox, so they aren't cleared.
 - Private windows are ignored.
+- Service workers aren't cleared: Firefox can't clear them for a single container.
+- Firefox may not grant access to all sites at install. Until you allow it, the toolbar badge shows "!" and links aren't caught. Click the button in the toolbar popup to allow it.
 
 ## Permissions
 
