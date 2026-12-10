@@ -61,29 +61,34 @@ if (typeof browser !== "undefined") {
 
   browser.windows.onRemoved.addListener((id) => browser.storage.session.remove(windowKey(id)));
 
-  browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
-    if (!change.url || handled.has(tabId)) return;
-    const key = windowKey(tab.windowId);
-    const { [key]: createdAt } = await browser.storage.session.get(key);
-    if (!isFresh(createdAt, Date.now())) return;
+  // Blocking: the request is held before it leaves, so the wrong container's cookies are never sent.
+  browser.webRequest.onBeforeRequest.addListener(async (details) => {
+    const { tabId, url } = details;
+    if (tabId < 0 || handled.has(tabId)) return {};
     try {
+      const tab = await browser.tabs.get(tabId);
+      // Only normal windows are tracked (shouldWatchWindow): sign-in popups never get here.
+      const key = windowKey(tab.windowId);
+      const { [key]: createdAt } = await browser.storage.session.get(key);
+      if (!isFresh(createdAt, Date.now())) return {};
       const target = await containerId();
       const tabs = await browser.tabs.query({ windowId: tab.windowId });
-      if (!shouldReroute(tab, tabs.length, target)) return;
+      // tab.url may still be about:blank at this point: judge the URL being requested.
+      if (!shouldReroute({ ...tab, url }, tabs.length, target)) return {};
 
       handled.add(tabId);
       await browser.storage.session.remove(key); // only one reopen per window
-
-      await browser.tabs.create({
-        windowId: tab.windowId, url: tab.url, cookieStoreId: target, active: true,
-      });
+      await browser.tabs.create({ windowId: tab.windowId, url, cookieStoreId: target, active: true });
       await browser.tabs.remove(tabId); // only after the new tab exists: no link is ever lost
+      return { cancel: true };
     } catch (e) {
-      log(e); // on failure the original tab stays open
+      log(e);
+      // Fail closed once a reroute was decided: never let the link load in the wrong container.
+      return handled.has(tabId) ? { cancel: true } : {};
     } finally {
       handled.delete(tabId);
     }
-  }, { properties: ["url"] }); // only wake up on URL changes, not on title/favicon/loading updates
+  }, { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] }, ["blocking"]);
 
   // --- Badge: number of open tabs in the container ---
   async function updateBadge(closingTabId) {

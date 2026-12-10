@@ -70,6 +70,7 @@ Cleanup runs when the container's last tab closes, at browser startup, and on de
 | `tabs` | Detect new windows and reopen the tab |
 | `cookies`, `contextualIdentities` | Open tabs in a container and create it |
 | `browsingData` | Clear the container's data |
+| `webRequest`, `webRequestBlocking`, access to all sites | Catch an external link before it loads, so the first request never leaves with the wrong container's cookies |
 | `storage` | Save settings and track new windows across background restarts |
 
 ## Development
