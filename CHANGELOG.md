@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.6
+- If access to all sites is turned off by hand, the popup opens right away to say links are no longer caught, with a button to turn it back on.
+
 ## 2.0.5
 - Security: external links are now caught before the first request is sent. Before, the page started loading in your current container (with its cookies) before being moved.
 - New permission: access to all sites, needed to hold the request.
