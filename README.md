@@ -63,7 +63,7 @@ Cleanup runs when the container's last tab closes, at browser startup, and on de
 - The HTTP cache and history are shared by all containers in Firefox, so they aren't cleared.
 - Private windows are ignored.
 - Service workers aren't cleared: Firefox can't clear them for a single container.
-- Firefox may not grant access to all sites at install. Until you allow it, the toolbar badge shows "!" and links aren't caught. The settings page opens after install with a button to allow it, and the toolbar popup has the same button.
+- Firefox may not grant access to all sites at install. Until you allow it, the toolbar badge shows "!" and links aren't caught. After install, the toolbar popup opens with a button to allow it (or the settings page, if the popup can't open).
 
 ## Permissions
 
