@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.8
+- Fix: a link that woke the extension up after it had been idle for a while opened in your current container. The window it opened was wrongly treated as already open before.
+
 ## 2.0.7
 - If access to all sites is turned off by hand, the popup opens right away to say links are no longer caught, with a button to turn it back on.
 
