@@ -70,12 +70,17 @@ if (typeof browser !== "undefined") {
     return createdAt;
   }
 
-  // Windows already open when the extension starts are never rerouted.
-  const ready = browser.windows.getAll().then(async (wins) => {
-    const known = await browser.storage.session.get(null);
-    const old = Object.fromEntries(wins.map((w) => [windowKey(w.id), 0]));
-    await browser.storage.session.set({ ...old, ...known });
-  }).catch(log);
+  // Windows already open when the browser starts or the extension is installed are never rerouted.
+  // Not done on every background start: the background sleeps when idle, and the link that wakes it
+  // has already opened its window, which would then be wrongly marked as old.
+  let ready = Promise.resolve();
+  function markOpenWindowsOld() {
+    ready = browser.windows.getAll().then(async (wins) => {
+      const known = await browser.storage.session.get(null);
+      const old = Object.fromEntries(wins.map((w) => [windowKey(w.id), 0]));
+      await browser.storage.session.set({ ...old, ...known });
+    }).catch(log);
+  }
 
   browser.windows.onCreated.addListener((win) => ready.then(() => windowCreatedAt(win)).catch(log));
 
@@ -168,6 +173,7 @@ if (typeof browser !== "undefined") {
     scheduleClean();
   });
   browser.runtime.onStartup.addListener(() => {
+    markOpenWindowsOld();
     updateBadge();
     scheduleClean();
   });
@@ -178,7 +184,10 @@ if (typeof browser !== "undefined") {
     if (await browser.permissions.contains(SITE_ACCESS)) return;
     browser.action.openPopup().catch(() => browser.runtime.openOptionsPage()).catch(log);
   }
-  browser.runtime.onInstalled.addListener(() => warnIfNoAccess().catch(log));
+  browser.runtime.onInstalled.addListener(() => {
+    markOpenWindowsOld();
+    warnIfNoAccess().catch(log);
+  });
   browser.permissions.onAdded.addListener(() => updateBadge());
   // Turned off by hand in about:addons: say at once that links are no longer caught.
   browser.permissions.onRemoved.addListener(() => warnIfNoAccess().catch(log));
