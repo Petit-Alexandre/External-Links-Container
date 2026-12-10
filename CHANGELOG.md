@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.6
+## 2.0.7
 - If access to all sites is turned off by hand, the popup opens right away to say links are no longer caught, with a button to turn it back on.
 
 ## 2.0.5
