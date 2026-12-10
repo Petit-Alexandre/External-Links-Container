@@ -171,15 +171,17 @@ if (typeof browser !== "undefined") {
     updateBadge();
     scheduleClean();
   });
-  browser.runtime.onInstalled.addListener(async () => {
+  // Explains and offers the "Allow access" button right away when access is missing:
+  // the toolbar popup is a bubble under the icon; the settings page is the fallback if it can't open.
+  async function warnIfNoAccess() {
     updateBadge();
-    // On install or update, explain and offer the "Allow access" button right away if access is missing:
-    // the toolbar popup is a bubble under the icon; the settings page is the fallback if it can't open.
     if (await browser.permissions.contains(SITE_ACCESS)) return;
     browser.action.openPopup().catch(() => browser.runtime.openOptionsPage()).catch(log);
-  });
+  }
+  browser.runtime.onInstalled.addListener(() => warnIfNoAccess().catch(log));
   browser.permissions.onAdded.addListener(() => updateBadge());
-  browser.permissions.onRemoved.addListener(() => updateBadge());
+  // Turned off by hand in about:addons: say at once that links are no longer caught.
+  browser.permissions.onRemoved.addListener(() => warnIfNoAccess().catch(log));
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.containerName) updateBadge(); // renamed: count the new container
   });
