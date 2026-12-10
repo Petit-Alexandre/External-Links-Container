@@ -171,7 +171,11 @@ if (typeof browser !== "undefined") {
     updateBadge();
     scheduleClean();
   });
-  browser.runtime.onInstalled.addListener(() => updateBadge());
+  browser.runtime.onInstalled.addListener(async () => {
+    updateBadge();
+    // On install or update, show the "Allow access" button right away if access is missing.
+    if (!(await browser.permissions.contains(SITE_ACCESS))) browser.runtime.openOptionsPage().catch(log);
+  });
   browser.permissions.onAdded.addListener(() => updateBadge());
   browser.permissions.onRemoved.addListener(() => updateBadge());
   browser.storage.onChanged.addListener((changes, area) => {

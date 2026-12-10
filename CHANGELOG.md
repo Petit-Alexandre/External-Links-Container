@@ -4,7 +4,7 @@
 - Security: external links are now caught before the first request is sent. Before, the page started loading in your current container (with its cookies) before being moved.
 - New permission: access to all sites, needed to hold the request.
 - Sign-in popups are still left alone.
-- If that access isn't granted, the toolbar badge shows "!" and the popup offers a button to allow it.
+- If that access isn't granted, the toolbar badge shows "!" and the popup offers a button to allow it. After install or update, the settings page opens with that button when access is missing.
 - Fix: the cleanup no longer tries to clear service workers, which Firefox can't do per container. The README no longer claims it does.
 
 ## 2.0.4

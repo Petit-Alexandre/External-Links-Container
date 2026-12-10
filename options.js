@@ -24,6 +24,15 @@ async function save(changes) {
   }
 }
 
+// Without site access, links from other apps open in the current container.
+const SITE_ACCESS = { origins: ["http://*/*", "https://*/*"] };
+const checkAccess = () => browser.permissions.contains(SITE_ACCESS).then((ok) => { $("access").hidden = ok; });
+// Called straight from the click: Firefox only shows the prompt for a user action.
+$("grant").addEventListener("click", () => browser.permissions.request(SITE_ACCESS).then(checkAccess));
+browser.permissions.onAdded.addListener(checkAccess);
+browser.permissions.onRemoved.addListener(checkAccess);
+checkAccess();
+
 browser.storage.local.get(DEFAULTS).then((s) => {
   nameInput.value = s.containerName;
   const swatch = document.querySelector(`input[name="color"][value="${s.containerColor}"]`);
