@@ -6,6 +6,17 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
+  <section id="access" hidden>
+    <h2>Site access needed</h2>
+    <div class="row">
+      <span>
+        <span class="title">Links aren't caught yet</span>
+        <span class="hint">To open links from other apps in the container before they load, the extension needs access to all sites.</span>
+      </span>
+      <button id="grant" type="button">Allow access</button>
+    </div>
+  </section>
+
   <section>
     <h2>Container</h2>
 
@@ -37,7 +48,7 @@
     <label class="row toggle">
       <span>
         <span class="title">Clear data when the last tab closes</span>
-        <span class="hint">Wipes cookies, local storage, IndexedDB and service workers of this container only.</span>
+        <span class="hint">Wipes cookies, local storage and IndexedDB of this container only.</span>
       </span>
       <input type="checkbox" id="cleanOnClose" role="switch">
     </label>

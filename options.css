@@ -13,6 +13,8 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border: 0; margin: 0; border-bottom: 1px solid var(--line); min-width: 0; }
 fieldset.row { display: block; }
+#access button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: ButtonFace; color: ButtonText; cursor: pointer; flex-shrink: 0; }
+#access button:focus-visible { outline: 2px solid AccentColor; outline-offset: 1px; }
 legend { padding: 0; margin-bottom: 10px; }
 .title { display: block; font-weight: 600; }
 .hint { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }

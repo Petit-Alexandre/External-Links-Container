@@ -5,6 +5,7 @@ async function refresh() {
   const { name, count } = await browser.runtime.sendMessage({ type: "status" });
   $("name").textContent = name;
   $("count").textContent = plural(count);
+  await checkAccess();
 }
 
 $("clear").addEventListener("click", async () => {
@@ -17,6 +18,20 @@ $("clear").addEventListener("click", async () => {
   } finally {
     $("clear").disabled = false;
   }
+});
+
+// Without site access, links from other apps open in the current container.
+const SITE_ACCESS = { origins: ["http://*/*", "https://*/*"] };
+async function checkAccess() {
+  const allowed = await browser.permissions.contains(SITE_ACCESS);
+  $("grant").hidden = allowed;
+  if (!allowed) $("count").textContent = "Off: needs access to all sites to catch links";
+  return allowed;
+}
+
+$("grant").addEventListener("click", async () => {
+  // Called straight from the click: Firefox only shows the prompt for a user action.
+  if (await browser.permissions.request(SITE_ACCESS)) refresh().catch(() => {});
 });
 
 $("options").addEventListener("click", () => { browser.runtime.openOptionsPage(); window.close(); });
