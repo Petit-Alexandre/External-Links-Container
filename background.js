@@ -173,8 +173,10 @@ if (typeof browser !== "undefined") {
   });
   browser.runtime.onInstalled.addListener(async () => {
     updateBadge();
-    // On install or update, show the "Allow access" button right away if access is missing.
-    if (!(await browser.permissions.contains(SITE_ACCESS))) browser.runtime.openOptionsPage().catch(log);
+    // On install or update, explain and offer the "Allow access" button right away if access is missing:
+    // the toolbar popup is a bubble under the icon; the settings page is the fallback if it can't open.
+    if (await browser.permissions.contains(SITE_ACCESS)) return;
+    browser.action.openPopup().catch(() => browser.runtime.openOptionsPage()).catch(log);
   });
   browser.permissions.onAdded.addListener(() => updateBadge());
   browser.permissions.onRemoved.addListener(() => updateBadge());

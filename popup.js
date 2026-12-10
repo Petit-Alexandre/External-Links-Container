@@ -25,7 +25,7 @@ const SITE_ACCESS = { origins: ["http://*/*", "https://*/*"] };
 async function checkAccess() {
   const allowed = await browser.permissions.contains(SITE_ACCESS);
   $("grant").hidden = allowed;
-  if (!allowed) $("count").textContent = "Off: needs access to all sites to catch links";
+  if (!allowed) $("count").textContent = "Not active yet: links from other apps are caught only with access to all sites.";
   return allowed;
 }
 
